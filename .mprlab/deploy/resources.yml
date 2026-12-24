@@ -47,11 +47,7 @@ mprlab_resources:
             enabled: true
         defaults:
             timeouts:
-                completion: 30m
-                readiness: 5m
                 request: 30s
-                shutdown: 30s
-                startup: 2m
         observations:
             http:
                 - expected_status: 200
@@ -66,8 +62,6 @@ mprlab_resources:
                 initial: 2s
                 maximum: 15s
                 multiplier: 2
-              timeouts:
-                completion: 20m
             - name: app-plan-deploy
               polling:
                 attempt_limit: 60
@@ -75,8 +69,6 @@ mprlab_resources:
                 initial: 2s
                 maximum: 15s
                 multiplier: 2
-              timeouts:
-                completion: 2m
             - name: app-plan-publish
               polling:
                 attempt_limit: 60
@@ -84,8 +76,6 @@ mprlab_resources:
                 initial: 2s
                 maximum: 15s
                 multiplier: 2
-              timeouts:
-                completion: 2m
             - name: app-plan-release
               polling:
                 attempt_limit: 60
@@ -93,8 +83,6 @@ mprlab_resources:
                 initial: 2s
                 maximum: 15s
                 multiplier: 2
-              timeouts:
-                completion: 2m
             - name: app-publish
               polling:
                 attempt_limit: 60
@@ -102,8 +90,6 @@ mprlab_resources:
                 initial: 2s
                 maximum: 15s
                 multiplier: 2
-              timeouts:
-                completion: 4h
             - name: app-release
               polling:
                 attempt_limit: 60
@@ -111,8 +97,6 @@ mprlab_resources:
                 initial: 2s
                 maximum: 15s
                 multiplier: 2
-              timeouts:
-                completion: 30m
             - name: app_lifecycle.repository_read
               polling:
                 attempt_limit: 60
@@ -121,28 +105,17 @@ mprlab_resources:
                 maximum: 15s
                 multiplier: 2
             - name: ci
-              timeouts:
-                completion: 30m
         private_inputs:
             operations: []
     owner: rsvp
-    publications:
-        ghcr:
-            images:
-                - artifact: rsvp-image
-                  id: rsvp-image
-                  repository: ghcr.io/marcopoloresearchlab/rsvp
-        github_pages:
-            sites:
-                - artifact: website
-                  branch: gh-pages
-                  domain: rsvp.mprlab.com
-                  id: website
-                  marker:
-                    path: /.mprlab-release.json
-                  repository: MarcoPoloResearchLab/RSVP
     release:
         scheme: semver
+    resources:
+        ghcr:
+            repositories:
+                - existing:
+                    repository: ghcr.io/marcopoloresearchlab/rsvp
+                  id: rsvp-image
     targets:
         access:
             hosts:
@@ -207,7 +180,9 @@ mprlab_resources:
                           name: TAUTH_UPSTREAM_URL
                       id: web
                       image:
-                        publication: rsvp-image
+                        artifact: rsvp-image
+                        binding: rsvp-image
+                        registry: rsvp-image
                       mounts:
                         - target: /app/data
                           volume: data
@@ -225,7 +200,14 @@ mprlab_resources:
         github_pages:
             sites:
                 - id: website
-                  publication: website
+                  snapshot:
+                    artifact: website
+                    binding: website
+                    branch: gh-pages
+                    domain: rsvp.mprlab.com
+                    marker:
+                        path: /.mprlab-release.json
+                    repository: MarcoPoloResearchLab/RSVP
                   url: https://rsvp.mprlab.com/
         ingress:
             caddy:
