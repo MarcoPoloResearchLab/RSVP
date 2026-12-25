@@ -23,6 +23,9 @@ It does not use a live language model.
 Run `make ci` for Go validation.
 Run `make browser-test` for desktop and mobile browser validation.
 
+GitHub Actions runs `make test` for every pull request and every push to `master` through `.github/workflows/unit-tests.yml`.
+This workflow does not replace the final `make ci` gate.
+
 Use the [operator runbook](OPERATOR_RUNBOOK.md) for configuration and production operations.
 Use the [user guide](USER_GUIDE.md) for organizer tasks.
 Use the [architecture](ARCHITECTURE.md) for resource and provider contracts.
