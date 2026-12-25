@@ -927,6 +927,54 @@ Format: `- [ ] [B042] (P1) {I007} Title`
   - Verify each Horizon date and time control in the same browsers.
   - Run the browser tests for Firefox, Chromium, and WebKit.
 
+- [ ] [I015] (P1) Adopt versioned schema migrations for the RSVP database
+  Goal:
+  RSVP changes its persistent schema only through gormigrate schema migrations.
+  New and existing databases get the same sequence of schema migrations.
+  Context:
+  Smith I016 makes versioned schema migrations mandatory for each Go application with a persistent database.
+  The Governor normalizer warns that `go.mod` requires `gorm.io/gorm` without a direct `github.com/go-gormigrate/gormigrate/v2` requirement.
+  The Pingwin v1.2.0 deployment failed because GORM `AutoMigrate` ran only on an empty database.
+  The next Governor update adds these rules to `.mprlab/POLICY.md` and to the Persistence and Testing sections of `.mprlab/AGENTS.GO.md`.
+  Smith I017 adds a shared schema migration runner and schema check to `tyemirov/utils`.
+  Database inventory:
+  - RSVP database: `database.name` (`DB_NAME`), deployed at `/app/data/rsvps.db` in volume `rsvp-data`. It holds the 23 tables of `canonicalModels`.
+  Current schema code:
+  - `services.OpenDatabase` in `pkg/services/database.go` counts the application tables and selects one of four paths.
+  - On an empty database, it makes the tables with `Migrator().CreateTable`.
+  - On an earlier schema, it runs the `calendars.symbol` removal, the B048 task contract, or the B047 provider calendar sync contract.
+  - These schema bridges use raw SQL statements and engine settings.
+  - After each path, `validateCanonicalSchema` compares the database with the expected tables, columns, foreign keys, and indexes.
+  - A migration history table changes the table count. The current path selection then fails.
+  - The validator rejects each column that a model does not declare. Thus a database that opens has no orphaned columns.
+  Requirements:
+  - Record the database inventory in a source-controlled document.
+  - Before adoption, make the schemas of all live databases in the inventory equal.
+  - Set the baseline schema to that live schema. Include each orphaned column.
+  - An orphaned column is a column that the live database has and the current models do not declare.
+  - In the first schema migration, use frozen model copies of the baseline schema.
+  - On a database without application tables, make the baseline schema.
+  - On a database with the baseline tables, run the schema check against the baseline schema.
+  - Remove the orphaned columns in a later schema migration.
+  - Confirm that the live database contains the result of each schema bridge. Then remove the table count selection and the schema bridges.
+  - Replace `validateCanonicalSchema` with the schema check from the Go guide.
+  - Do not call ORM schema synchronization outside a schema migration.
+  - Apply the pending schema migrations and the schema check in one transaction.
+  - If the schema check finds a difference, roll back the transaction.
+  - The `web` service (`cmd/web`) is the one process that applies the schema migrations. No other process opens the database.
+  - Start and serve requests when the database is unavailable or fails the schema check.
+  - Until the schema check succeeds, each database operation must fail with an error that names the database and the cause.
+  - If the database is unavailable or a schema migration fails, try the schema migrations again at the next connection attempt.
+  - Do not add down migrations.
+  - If the shared package from Smith I017 is available before this work starts, use it.
+  Validation:
+  - In unit tests, make a new database only through the schema migrations. Then run the schema check.
+  - The test must fail when a model changes without a schema migration.
+  - Apply the schema migrations to a copy of the baseline schema with its rows. Verify that the rows stay.
+  - Apply the other schema migration tests in the Testing section of `.mprlab/AGENTS.GO.md`.
+  - Verify that the Governor normalizer gives no schema migration warning for `go.mod`.
+  - Run `make ci`.
+
 ## Maintenance
 
 - [ ] [M400R] (P2) Backlog hygiene and archive
@@ -1087,7 +1135,7 @@ Format: `- [ ] [B042] (P1) {I007} Title`
   Requirements:
   - Cadence: run before release cuts and after merge bursts that change user-facing or operator-facing behavior.
   - Review README, ARCHITECTURE, PRD, CHANGELOG, docs, runbooks, setup guides, and local workflow notes for stale behavior or missing new contracts.
-  - Review changed English technical prose against `.mprlab/AGENTS.DOCS.md` and the official ASD-STE100 standard.
+  - Review changed English technical prose against `.mprlab/AGENTS.DOCS.md`. Use `.mprlab/AGENTS.STE.md` only for explicitly required formal compliance.
   - Add approved repository terms to `.mprlab/TERMINOLOGY.md`.
   - Update docs when closed issues changed durable behavior, public APIs, operator workflows, release semantics, or deployment expectations.
   - Remove or rewrite stale instructions instead of preserving obsolete alternatives.
@@ -1099,10 +1147,11 @@ Format: `- [ ] [B042] (P1) {I007} Title`
   - Cross-references from archived issue history to durable docs when useful.
 
   Validation:
-  - Run the skill `prepare-ste-reference` script and use its verified official PDF.
-  - Run the skill `check-ste` script on each English technical document that changed.
-  - Review the changed text against Part 1 writing rules and the Part 2 dictionary.
-  - Confirm that the producing agent completed the review without end-user work.
+  - Review changed prose against its sources, repository terminology, and the applicable documentation contract.
+  - For explicitly selected formal STE scope, run the skill `prepare-ste-reference` script and use its verified official PDF.
+  - For that formal scope, run the skill `check-ste` script on each changed document or section.
+  - Within that formal scope, review the changed text against Part 1 writing rules and the Part 2 dictionary.
+  - Confirm that the producing agent completed the applicable review without end-user work.
   - Do a check of links, command names, paths, and public contract descriptions changed by the pass.
   - Confirm docs describe the current canonical path only.
   - Confirm issue archive and active tracker references remain consistent.
