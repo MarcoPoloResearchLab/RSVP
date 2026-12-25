@@ -1,4 +1,4 @@
-MPRLAB_GATEWAY_EXECUTABLE ?= mprlab-gateway
+FWD_EXECUTABLE ?= fwd
 SHELL := /bin/bash
 .DEFAULT_GOAL := ci
 
@@ -40,7 +40,7 @@ ps:
 
 release publish deploy:
 	@application_root="$$(git rev-parse --show-toplevel)"; \
-	"$(MPRLAB_GATEWAY_EXECUTABLE)" "app-$@" --app-root "$${application_root}"
+	"$(FWD_EXECUTABLE)" "$@" --app-root "$${application_root}"
 
 lint-audit:
 	golangci-lint run
